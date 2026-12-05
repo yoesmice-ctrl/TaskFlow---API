@@ -3,6 +3,10 @@ package com.taskflow.api.controllers;
 import com.taskflow.api.dto.TaskRequestDTO;
 import com.taskflow.api.dto.TaskResponseDTO;
 import com.taskflow.api.services.TaskService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -12,6 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/tasks")
+@Tag(name = "Tareas", description = "Operaciones para gestionar las tareas de TaskFlow")
 public class TaskController {
 
     private final TaskService taskService;
@@ -20,6 +25,11 @@ public class TaskController {
         this.taskService = taskService;
     }
 
+    @Operation(summary = "Listar tareas",
+            description = "Devuelve todas las tareas. Se puede filtrar por estado (completed) o por título (search).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista de tareas obtenida correctamente")
+    })
     @GetMapping
     public ResponseEntity<List<TaskResponseDTO>> getAllTasks(
             @RequestParam(required = false) Boolean completed,
@@ -27,6 +37,12 @@ public class TaskController {
         return ResponseEntity.ok(taskService.getAllTasks(completed, search));
     }
 
+    @Operation(summary = "Obtener una tarea por id",
+            description = "Busca una tarea por su identificador.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Tarea encontrada"),
+            @ApiResponse(responseCode = "404", description = "No existe una tarea con ese id")
+    })
     @GetMapping("/{id}")
     public ResponseEntity<TaskResponseDTO> getTaskById(@PathVariable Long id) {
         return taskService.getTaskById(id)
@@ -34,6 +50,12 @@ public class TaskController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @Operation(summary = "Crear una tarea",
+            description = "Crea una tarea nueva y devuelve su ubicación en la cabecera Location.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Tarea creada correctamente"),
+            @ApiResponse(responseCode = "400", description = "Cuerpo de la petición inválido")
+    })
     @PostMapping
     public ResponseEntity<TaskResponseDTO> createTask(@RequestBody TaskRequestDTO requestDTO) {
         TaskResponseDTO createdTask = taskService.createTask(requestDTO);
@@ -44,6 +66,12 @@ public class TaskController {
         return ResponseEntity.created(location).body(createdTask);
     }
 
+    @Operation(summary = "Actualizar una tarea",
+            description = "Reemplaza el título y la descripción de una tarea existente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Tarea actualizada correctamente"),
+            @ApiResponse(responseCode = "404", description = "No existe una tarea con ese id")
+    })
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponseDTO> updateTask(
             @PathVariable Long id,
@@ -53,6 +81,11 @@ public class TaskController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @Operation(summary = "Marcar una tarea como completada")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Tarea marcada como completada"),
+            @ApiResponse(responseCode = "404", description = "No existe una tarea con ese id")
+    })
     @PatchMapping("/{id}/complete")
     public ResponseEntity<TaskResponseDTO> markAsCompleted(@PathVariable Long id) {
         return taskService.markAsCompleted(id)
@@ -60,6 +93,11 @@ public class TaskController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @Operation(summary = "Eliminar una tarea")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Tarea eliminada correctamente"),
+            @ApiResponse(responseCode = "404", description = "No existe una tarea con ese id")
+    })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
         if (taskService.deleteTask(id)) {
