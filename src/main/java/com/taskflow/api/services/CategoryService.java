@@ -2,6 +2,8 @@ package com.taskflow.api.services;
 
 import com.taskflow.api.dto.CategoryRequestDTO;
 import com.taskflow.api.dto.CategoryResponseDTO;
+import com.taskflow.api.exception.DuplicateResourceException;
+import com.taskflow.api.exception.ResourceNotFoundException;
 import com.taskflow.api.model.Category;
 import com.taskflow.api.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
@@ -28,18 +30,18 @@ public class CategoryService {
     @Transactional
     public CategoryResponseDTO createCategory(CategoryRequestDTO requestDTO) {
         if (categoryRepository.existsByNameIgnoreCase(requestDTO.name())) {
-            throw new IllegalStateException("Ya existe una categoria con el nombre: " + requestDTO.name());
+            throw new DuplicateResourceException(
+                    "Ya existe una categoría con el nombre: " + requestDTO.name());
         }
         Category category = new Category(requestDTO.name(), requestDTO.description());
         return CategoryResponseDTO.fromEntity(categoryRepository.save(category));
     }
 
     @Transactional
-    public boolean deleteCategory(Long id) {
-        if (categoryRepository.existsById(id)) {
-            categoryRepository.deleteById(id);
-            return true;
+    public void deleteCategory(Long id) {
+        if (!categoryRepository.existsById(id)) {
+            throw new ResourceNotFoundException("No existe una categoría con el id: " + id);
         }
-        return false;
+        categoryRepository.deleteById(id);
     }
 }

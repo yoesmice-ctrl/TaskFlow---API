@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -54,10 +55,10 @@ public class TaskController {
             description = "Crea una tarea nueva y devuelve su ubicación en la cabecera Location.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Tarea creada correctamente"),
-            @ApiResponse(responseCode = "400", description = "Cuerpo de la petición inválido")
+            @ApiResponse(responseCode = "400", description = "Datos inválidos: el título está vacío o supera los límites")
     })
     @PostMapping
-    public ResponseEntity<TaskResponseDTO> createTask(@RequestBody TaskRequestDTO requestDTO) {
+    public ResponseEntity<TaskResponseDTO> createTask(@Valid @RequestBody TaskRequestDTO requestDTO) {
         TaskResponseDTO createdTask = taskService.createTask(requestDTO);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -70,12 +71,13 @@ public class TaskController {
             description = "Reemplaza el título y la descripción de una tarea existente.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Tarea actualizada correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos: el título está vacío o supera los límites"),
             @ApiResponse(responseCode = "404", description = "No existe una tarea con ese id")
     })
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponseDTO> updateTask(
             @PathVariable Long id,
-            @RequestBody TaskRequestDTO requestDTO) {
+            @Valid @RequestBody TaskRequestDTO requestDTO) {
         return taskService.updateTask(id, requestDTO)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
