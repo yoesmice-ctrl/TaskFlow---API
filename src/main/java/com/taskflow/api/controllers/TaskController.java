@@ -1,16 +1,13 @@
 package com.taskflow.api.controllers;
 
-import com.taskflow.api.model.Task;
+import com.taskflow.api.dto.TaskRequestDTO;
+import com.taskflow.api.dto.TaskResponseDTO;
 import com.taskflow.api.services.TaskService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -23,35 +20,51 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    // GET /api/v1/tasks
-    // GET /api/v1/tasks?completed=false
-    // GET /api/v1/tasks?search=primera
     @GetMapping
-    public List<Task> getTasks(@RequestParam(required = false) Boolean completed,
-                               @RequestParam(required = false) String search) {
-        return taskService.filterTasks(completed, search);
+    public ResponseEntity<List<TaskResponseDTO>> getAllTasks(
+            @RequestParam(required = false) Boolean completed,
+            @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(taskService.getAllTasks(completed, search));
     }
 
-    // GET /api/v1/tasks/1
     @GetMapping("/{id}")
-    public ResponseEntity<Task> getTaskById(@PathVariable Long id) {
+    public ResponseEntity<TaskResponseDTO> getTaskById(@PathVariable Long id) {
         return taskService.getTaskById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // POST /api/v1/tasks
     @PostMapping
-    public Task createTask(@RequestParam String title,
-                           @RequestParam(required = false) String description) {
-        return taskService.createTask(title, description);
+    public ResponseEntity<TaskResponseDTO> createTask(@RequestBody TaskRequestDTO requestDTO) {
+        TaskResponseDTO createdTask = taskService.createTask(requestDTO);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(createdTask.id())
+                .toUri();
+        return ResponseEntity.created(location).body(createdTask);
     }
 
-    // PUT /api/v1/tasks/1/complete
-    @PutMapping("/{id}/complete")
-    public ResponseEntity<Task> completeTask(@PathVariable Long id) {
+    @PutMapping("/{id}")
+    public ResponseEntity<TaskResponseDTO> updateTask(
+            @PathVariable Long id,
+            @RequestBody TaskRequestDTO requestDTO) {
+        return taskService.updateTask(id, requestDTO)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<TaskResponseDTO> markAsCompleted(@PathVariable Long id) {
         return taskService.markAsCompleted(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
+        if (taskService.deleteTask(id)) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
     }
 }

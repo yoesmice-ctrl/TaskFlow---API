@@ -1,5 +1,7 @@
 package com.taskflow.api.services;
 
+import com.taskflow.api.dto.CategoryRequestDTO;
+import com.taskflow.api.dto.CategoryResponseDTO;
 import com.taskflow.api.model.Category;
 import com.taskflow.api.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
@@ -17,15 +19,27 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<Category> getAllCategories() {
-        return categoryRepository.findAll();
+    public List<CategoryResponseDTO> getAllCategories() {
+        return categoryRepository.findAll().stream()
+                .map(CategoryResponseDTO::fromEntity)
+                .toList();
     }
 
     @Transactional
-    public Category createCategory(String name, String description) {
-        if (categoryRepository.existsByNameIgnoreCase(name)) {
-            throw new IllegalStateException("Ya existe una categoria con el nombre: " + name);
+    public CategoryResponseDTO createCategory(CategoryRequestDTO requestDTO) {
+        if (categoryRepository.existsByNameIgnoreCase(requestDTO.name())) {
+            throw new IllegalStateException("Ya existe una categoria con el nombre: " + requestDTO.name());
         }
-        return categoryRepository.save(new Category(name, description));
+        Category category = new Category(requestDTO.name(), requestDTO.description());
+        return CategoryResponseDTO.fromEntity(categoryRepository.save(category));
+    }
+
+    @Transactional
+    public boolean deleteCategory(Long id) {
+        if (categoryRepository.existsById(id)) {
+            categoryRepository.deleteById(id);
+            return true;
+        }
+        return false;
     }
 }
